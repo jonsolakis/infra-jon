@@ -72,9 +72,19 @@ Use an immutable commit SHA or image digest for `<tag>` in deployments rather
 than `latest`. For CI, create a separate DigitalOcean token and store it in the
 other project's CI secret store.
 
-OpenTofu state is local and gitignored to avoid adding a $5/month Spaces bucket
-for a single-operator hobby cluster. Back up the state securely. Migrate to a
-remote backend before allowing CI or another person to apply infrastructure.
+OpenTofu state is stored in the private, versioned `infra-jon-tofu-state`
+DigitalOcean Spaces bucket in Toronto. The bucket is managed separately from
+this OpenTofu stack. OpenTofu locks state with an object in the same bucket.
+
+Set up the `infra-jon-spaces` profile in your AWS shared credentials file
+with a Spaces access key scoped to read, write, and delete objects in that
+bucket. The profile is used by the backend. The DigitalOcean provider still
+uses `DIGITALOCEAN_TOKEN`. Keep both credentials out of Git.
+
+Run `just tofu-init` from a fresh checkout. If migrating an existing local
+state, make a secure copy first and run `tofu -chdir=tofu init -migrate-state`.
+Confirm the expected resources appear in `tofu -chdir=tofu state list` before
+applying changes.
 
 The pod and Service CIDRs are immutable cluster settings. Confirm they do not
 overlap any network you plan to connect before the first apply. The configured
