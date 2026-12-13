@@ -1,20 +1,19 @@
 # Software factory handoff
 
-**Next task — [Phase 2 · Proactive maintenance](phases/02-proactive-maintenance.md)**
+**[Phase 2 · Proactive maintenance](phases/02-proactive-maintenance.md) awaits review.**
 
-After this prompt merges, run the supervised docs trial in item 3.
-Repeat with the PR open to check duplicate detection. Record elapsed
-time, usage, pause steps and how the runner handles missing access.
+Review [PR #6](https://github.com/jonsolakis/infra-jon/pull/6) and its
+[supervised trial](phases/02-proactive-maintenance.md#supervised-trial).
+Verify the merge on main before starting Phase 3.
 
 ## Progress
 
-- [PR #4](https://github.com/jonsolakis/infra-jon/pull/4) verified the
-  local manual runner and merged at `96bafb5`. Keep the Mac awake through
-  PR creation.
-- This tree adds the [manual maintenance prompt](phases/02-proactive-maintenance.md#manual-maintenance-prompt).
-  Its no-action and access checks still need a supervised trial.
+The manual prompt merged at `7fdc2dc` in [PR #5](https://github.com/jonsolakis/infra-jon/pull/5).
+The repeat pass recognized #6 and made no changes. A simulated SSH denial
+stopped the pass without paid fallback. The trial took 1 min 38 s.
+Usage figures were unavailable.
 
 ## Decisions ahead
 
-Cadence, usage limits, unattended execution and permissions remain open.
-No schedule or paid usage is approved.
+Keep runs manual. Cadence, usage limits, unattended execution and permissions
+remain open. No schedule or paid usage is approved.
