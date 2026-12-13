@@ -35,6 +35,19 @@ The [Actions workflow](../../../.github/workflows/validate.yaml) runs
 `just validate` independently on GitHub after a PR opens or main changes.
 Its token has only read access to contents, so it cannot open the PR.
 
+## Pause and resume
+
+To pause, stop the active Codex turn and confirm any running command has
+finished or stopped. Leave local edits intact. No schedule is active, so
+skip new invocations until you want to resume.
+
+Before resuming, check `git status -sb`, `git diff`, `git diff --cached`,
+the latest commit and open PRs. A push or PR may already have succeeded.
+If the work is published, return the existing PR for review. Otherwise,
+give Codex the original scope and permissions, identify the existing branch
+and ask it to continue from the last verified step after rechecking access,
+main and duplicates. Rerun validation before publishing.
+
 ## Manual maintenance prompt
 
 Use the manual runner above. Specify the allowed scope in the same message
