@@ -255,3 +255,8 @@ separately to check the full deployment toolchain.
 
 OpenTofu and platform changes remain explicit local operations. Application
 changes deploy through Flux after a push to `main`.
+
+## Software factory
+
+See the [five-phase plan](docs/software-factory/README.md) or
+[resume the next task](docs/software-factory/STATUS.md) in a fresh session.
