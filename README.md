@@ -260,3 +260,9 @@ changes deploy through Flux after a push to `main`.
 
 See the [five-phase plan](docs/software-factory/README.md) or
 [resume the next task](docs/software-factory/STATUS.md) in a fresh session.
+
+To request maintenance, choose **Issues → New issue → Maintenance request**.
+Describe the problem, outcome, exclusions, cost and acceptance checks. Resolve
+unknown costs and get approval for new compute or spending before work starts.
+Link the issue in the PR and record checks, deployment impact and rollback.
+A human maintainer decides whether to merge.

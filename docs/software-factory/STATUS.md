@@ -1,19 +1,20 @@
 # Software factory handoff
 
-**Next task — [Phase 1 · Foundation](phases/01-foundation.md)**
+**Next task — [Phase 2 · Proactive maintenance](phases/02-proactive-maintenance.md)**
 
-On main, confirm the planning documents have landed. Check for existing
-templates and open PRs, then add a maintenance issue form and a PR template.
-Use the examples in Phase 1 to test both. Update this handoff in that PR.
+Confirm the Phase 1 templates have landed on main. Then check which existing
+runner can read the repo, run validation and open PRs manually, including
+whether the workstation must stay awake.
 
-## Baseline
+## Progress
 
-- [PR #1](https://github.com/jonsolakis/infra-jon/pull/1) landed on main
-  at 544e3fc. Local and CI checks share `just validate`.
-- Phase 0 supplies the plan, operating limits and fresh-session instructions.
-- Phases 1–5 are pending. No factory automation is enabled.
+- [PR #2](https://github.com/jonsolakis/infra-jon/pull/2) landed at 68d08c5.
+- This tree adds the [maintenance form](../../.github/ISSUE_TEMPLATE/maintenance.yml)
+  and [PR template](../../.github/pull_request_template.md). The form passed
+  local field checks. The docs walkthrough needed no spend and the worker
+  request required approval. No automation was enabled.
 
 ## Decisions ahead
 
-Phase 1 is unblocked. Before enabling Phase 2, agree on cadence, usage
-limits, execution environment and permissions. No paid usage is approved.
+Agree on cadence, usage limits, execution environment and permissions before
+scheduling anything. No paid usage is approved.

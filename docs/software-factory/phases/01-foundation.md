@@ -1,12 +1,12 @@
 # Phase 1 · Foundation
 
-- [ ] Inspect existing GitHub templates and the root agent instructions.
-- [ ] Add a maintenance issue form under `.github/ISSUE_TEMPLATE/` with the
+- [x] Inspect existing GitHub templates and the root agent instructions.
+- [x] Add a maintenance issue form under `.github/ISSUE_TEMPLATE/` with the
   problem, desired outcome, exclusions, cost impact and acceptance checks.
   Allow unknown costs to be flagged for review. Warn against posting secrets.
-- [ ] Add a PR template covering the linked issue, change, tests, cost,
+- [x] Add a PR template covering the linked issue, change, tests, cost,
   deployment impact and rollback. Keep it short enough for routine use.
-- [ ] Document how to request work and who decides whether to merge.
+- [x] Document how to request work and who decides whether to merge.
 
 ## Acceptance
 

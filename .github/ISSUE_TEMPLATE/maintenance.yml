@@ -1,0 +1,46 @@
+name: Maintenance request
+description: Propose a scoped maintenance change and explain how to verify it.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep credentials, decrypted secrets, state and kubeconfig out of issues and attachments.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is happening and who does it affect?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: What should change?
+    validations:
+      required: true
+  - type: textarea
+    id: exclusions
+    attributes:
+      label: Exclusions
+      description: What should stay untouched? Write "None" if there are no exclusions.
+    validations:
+      required: true
+  - type: dropdown
+    id: cost
+    attributes:
+      label: Cost impact
+      description: Get approval before implementation for new compute, recurring fees or paid usage. Resolve unknown costs first.
+      options:
+        - No additional cost or compute
+        - New compute or spending — approval required
+        - Unknown — review required
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Acceptance checks
+      description: List observable results that would confirm the change works.
+    validations:
+      required: true
