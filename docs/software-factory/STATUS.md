@@ -2,19 +2,18 @@
 
 **Next task — [Phase 2 · Proactive maintenance](phases/02-proactive-maintenance.md)**
 
-Confirm the Phase 1 templates have landed on main. Then check which existing
-runner can read the repo, run validation and open PRs manually, including
-whether the workstation must stay awake.
+After the manual runner PR merges, draft the reusable maintenance prompt
+described in the second checklist item.
 
 ## Progress
 
-- [PR #2](https://github.com/jonsolakis/infra-jon/pull/2) landed at 68d08c5.
-- This tree adds the [maintenance form](../../.github/ISSUE_TEMPLATE/maintenance.yml)
-  and [PR template](../../.github/pull_request_template.md). The form passed
-  local field checks. The docs walkthrough needed no spend and the worker
-  request required approval. No automation was enabled.
+- [PR #3](https://github.com/jonsolakis/infra-jon/pull/3) landed both
+  Phase 1 templates on main at `6b1abe3`.
+- This tree records the manual run on `docs/manual-runner`. Local Codex
+  read the checkout, ran `just validate` and used the GitHub app to open
+  the PR. Keep the Mac awake through PR creation.
 
 ## Decisions ahead
 
-Agree on cadence, usage limits, execution environment and permissions before
-scheduling anything. No paid usage is approved.
+Cadence, usage limits, unattended execution and permissions remain open.
+No schedule or paid usage is approved.
