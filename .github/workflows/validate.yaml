@@ -9,34 +9,14 @@ permissions:
   contents: read
 
 jobs:
-  opentofu:
+  validate:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: tofu
     steps:
       - uses: actions/checkout@v6
-      - uses: opentofu/setup-opentofu@v1
         with:
-          tofu_version: 1.12.6
-      - run: tofu fmt -check -recursive
-      - run: tofu init -backend=false
-      - run: tofu validate
-
-  helmfile:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
+          persist-credentials: false
       - uses: jdx/mise-action@v3
         with:
           install: true
           cache: true
-      - name: Render Helm releases
-        working-directory: helmfile
-        run: helmfile --environment hobby template
-      - name: Render Flux database manifests
-        run: kubectl kustomize apps/fantasy-hockey/database >/dev/null
-      - name: Render Flux application manifests
-        run: kubectl kustomize apps/fantasy-hockey >/dev/null
-      - name: Render hobby cluster manifests
-        run: kubectl kustomize clusters/hobby >/dev/null
+      - run: just validate

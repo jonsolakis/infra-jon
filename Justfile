@@ -3,6 +3,7 @@ set dotenv-load := true
 tofu_dir := "tofu"
 helmfile_dir := "helmfile"
 environment := "hobby"
+context := env("HOBBY_KUBE_CONTEXT", "do-tor1-jon-hobby")
 
 default:
   @just --list
@@ -26,7 +27,14 @@ fmt-check:
 tofu-init:
   tofu -chdir={{tofu_dir}} init
 
-tofu-validate: tofu-init
+# Validate without accessing remote state or changing the working backend.
+tofu-validate:
+  #!/usr/bin/env bash
+  set -eu
+  export TF_DATA_DIR
+  TF_DATA_DIR=$(mktemp -d)
+  trap 'rm -rf "$TF_DATA_DIR"' EXIT
+  tofu -chdir={{tofu_dir}} init -backend=false -lockfile=readonly
   tofu -chdir={{tofu_dir}} validate
 
 tofu-plan: tofu-init
@@ -44,33 +52,64 @@ registry-login:
 registry-integrate:
   doctl kubernetes cluster registry add "$(tofu -chdir={{tofu_dir}} output -raw cluster_id)"
 
-helm-diff:
-  cd {{helmfile_dir}} && helmfile --environment {{environment}} diff
+# Verify the target before running live Helmfile or Flux commands.
+check-context:
+  #!/usr/bin/env bash
+  set -eu
+  expected={{quote(context)}}
+  actual=$(kubectl config current-context)
+  if [[ "$actual" != "$expected" ]]; then
+    echo "Expected $expected, current context is $actual" >&2
+    exit 1
+  fi
 
-helm-apply:
-  cd {{helmfile_dir}} && helmfile --environment {{environment}} apply
+helm-diff: check-context
+  cd {{helmfile_dir}} && helmfile --environment {{environment}} --kube-context {{quote(context)}} diff
+
+helm-apply: check-context
+  cd {{helmfile_dir}} && helmfile --environment {{environment}} --kube-context {{quote(context)}} apply
 
 helm-template:
   cd {{helmfile_dir}} && helmfile --environment {{environment}} template
 
-flux-check:
-  flux check
+flux-check: check-context
+  flux --context {{quote(context)}} check
 
-flux-status:
-  flux get all --all-namespaces
-  flux get images all --all-namespaces
+flux-status: check-context
+  flux --context {{quote(context)}} get all --all-namespaces
+  flux --context {{quote(context)}} get images all --all-namespaces
 
-flux-reconcile:
-  flux reconcile kustomization fantasy-hockey-database --with-source
-  flux reconcile kustomization fantasy-hockey --with-source
+flux-reconcile: check-context
+  flux --context {{quote(context)}} reconcile kustomization fantasy-hockey-database --with-source
+  flux --context {{quote(context)}} reconcile kustomization fantasy-hockey --with-source
 
-flux-reconcile-images:
-  flux reconcile image repository fantasy-hockey-stats
-  flux reconcile image update hobby-apps
+flux-reconcile-images: check-context
+  flux --context {{quote(context)}} reconcile image repository fantasy-hockey-stats
+  flux --context {{quote(context)}} reconcile image update hobby-apps
 
+# Render every application and cluster Kustomization.
 gitops-template:
-  kubectl kustomize apps/fantasy-hockey/database >/dev/null
-  kubectl kustomize apps/fantasy-hockey >/dev/null
-  kubectl kustomize clusters/hobby >/dev/null
+  #!/usr/bin/env bash
+  set -eo pipefail
+  find apps clusters -name kustomization.yaml -print | while IFS= read -r file; do
+    echo "Rendering $file"
+    kubectl kustomize "$(dirname "$file")" >/dev/null
+  done
 
-validate: check-tools fmt-check tofu-validate gitops-template
+helm-validate:
+  helm lint {{helmfile_dir}}/charts/*
+  cd {{helmfile_dir}} && helmfile --environment {{environment}} template >/dev/null
+
+# Check SOPS metadata without needing a private key.
+check-secrets:
+  #!/usr/bin/env bash
+  set -eo pipefail
+  find apps clusters helmfile/secrets -name '*.sops.yaml' -print | while IFS= read -r file; do
+    sops filestatus "$file" | grep -Eq '"encrypted":[[:space:]]*true' || {
+      echo "Expected SOPS encryption in $file" >&2
+      exit 1
+    }
+  done
+
+# Run the same checks as CI without cluster credentials.
+validate: fmt-check tofu-validate check-secrets gitops-template helm-validate

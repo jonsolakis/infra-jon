@@ -48,6 +48,10 @@ just tofu-apply
 just kubeconfig
 ```
 
+Live Helmfile and Flux recipes check that the active context is
+`do-tor1-jon-hobby` and pass that context explicitly. If you renamed the hobby
+context, set `HOBBY_KUBE_CONTEXT` in your local `.env` to the new name.
+
 After the registry has been created, enable DigitalOcean's managed image-pull
 integration for the cluster once:
 
@@ -234,13 +238,20 @@ deletion while the cluster is young.
 ```sh
 just fmt
 just validate
-just helm-template
 just helm-diff
 just gitops-template
 just flux-status
 ```
 
-CI validates OpenTofu, Helmfile, and the Flux Kustomize trees. It never applies
-infrastructure or touches the cluster. OpenTofu and platform changes remain
-explicit local operations; application changes deploy through Flux after a push
-to `main`.
+CI runs `just validate`. It checks OpenTofu formatting and configuration in
+an isolated directory with the backend disabled, checks SOPS metadata on
+`*.sops.yaml` files, builds every `kustomization.yaml` under `apps/` and
+`clusters/`, lints local charts, and renders the hobby Helmfile. Use
+`just helm-template` to see the rendered YAML.
+
+Validation downloads providers and charts. The default configuration needs
+no cloud credentials, cluster access, or SOPS private key. Run `just check-tools`
+separately to check the full deployment toolchain.
+
+OpenTofu and platform changes remain explicit local operations. Application
+changes deploy through Flux after a push to `main`.
