@@ -18,3 +18,4 @@ kubeconfig*
 *.dec.yaml
 .sops-age-key.txt
 helmfile/secrets/*.plain.yaml
+.idea/
