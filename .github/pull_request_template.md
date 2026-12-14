@@ -1,4 +1,6 @@
-Related issue #<!-- number or explain why there is no issue -->
+<!-- Replace this comment with "Closes #N" if this PR fully resolves the issue
+or "Related to #N" for partial work. Replace N with the issue number.
+If there is no issue, explain why. -->
 
 ## Change
 

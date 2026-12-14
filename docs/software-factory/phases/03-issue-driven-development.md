@@ -118,7 +118,8 @@ failed check and any existing PR to the owner. Never retry publication.
 3. Push using the lease above and verify the remote OID. After a fresh
    approval and overlap review, open one PR from `agent/issue-N` to main
    with the [template](../../../.github/pull_request_template.md). Use
-   `Related issue #N` with the verified number. Include scope, results,
+   `Closes #N` if the PR fully resolves the issue or `Related to #N` for
+   partial work. Replace N with the verified issue number. Include scope, results,
    cost, deployment impact (including Flux) and rollback. Read back the
    link, head OID and base, repeat approval and overlap checks allowing
    only this PR and report its URL for human review. Never merge.

@@ -128,7 +128,7 @@ def examples(scenario):
             expected = oid
             if not ready():
                 return "review"
-            prs.append(("main", "agent/issue-42", oid, "Related issue #42"))
+            prs.append(("main", "agent/issue-42", oid, "Closes #42"))
             writes.append("PR")
             return "published"
 
@@ -144,7 +144,7 @@ def examples(scenario):
         published = git("--git-dir", remote, "rev-parse", ref).stdout.strip()
         assert published != winner
         assert start(approved) == "report"
-        assert prs == [("main", "agent/issue-42", published, "Related issue #42")]
+        assert prs == [("main", "agent/issue-42", published, "Closes #42")]
         assert writes == ["claim", "edit", "commit", "push", "PR"]
 
 
