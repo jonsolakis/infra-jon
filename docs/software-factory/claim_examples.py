@@ -18,7 +18,7 @@ def gate(current, *, expected=None, branch=None, pr=None, overlap=False, complet
     return "claim" if expected is None else "continue"
 
 
-def examples():
+def examples(scenario):
     assert gate(approved) == "claim"
     assert gate(approved, branch="stale") == "stop"
     assert gate(approved, overlap=True) == "stop"
@@ -39,9 +39,9 @@ def examples():
         git("init", "--bare", remote)
         git("init", "worker")
 
-        def commit(name):
+        def commit(name, *, empty=True):
             git("-C", "worker", "-c", "user.name=Example", "-c",
-                "user.email=test@example.invalid", "commit", "--allow-empty", "-m", name)
+                "user.email=test@example.invalid", "commit", *(["--allow-empty"] if empty else []), "-m", name)
             return git("-C", "worker", "rev-parse", "HEAD").stdout.strip()
 
         base = commit("main")
@@ -54,6 +54,28 @@ def examples():
             return git("-C", "worker", "push", "--force-with-lease=" + ref + ":",
                        remote, oid + ":" + ref, check=False).returncode
 
+        # Synthetic preflight before any simulated issue write.
+        prs = []
+        writes = []
+
+        def start(current, *, scope="document validation", access=True):
+            if scope != "document validation" or not access:
+                return "review"
+            branch = git("--git-dir", remote, "rev-parse", "--verify", "--quiet",
+                         ref, check=False).stdout.strip() or None
+            result = gate(current, branch=branch, pr=prs)
+            if result == "claim":
+                writes.append("claim")
+            return result
+
+        assert start(None) == "stop"
+        assert start((42, 1234, 8, 9)) == "stop"
+        for scope in ("unclear", "deploy"):
+            assert start(approved, scope=scope) == "review"
+        assert start(approved, access=False) == "review"
+        assert not writes and not prs
+        assert start(approved) == "claim"
+
         with ThreadPoolExecutor(2) as pool:
             results = list(pool.map(claim, [first, second]))
         assert results.count(0) == 1
@@ -65,7 +87,70 @@ def examples():
         assert gate(approved, branch=None, expected=winner) == "stop"
         assert gate(approved, branch=tip, expected=winner, pr="draft") == "report"
 
+        assert start(approved) == "stop"
+        git("-C", "worker", "checkout", "--detach", winner)
+        path = Path(directory) / "worker" / "README.md"
+
+        def publish(*, current=approved, access=True, checks=True, extra=False):
+            expected = winner
+
+            def ready():
+                actual = git("--git-dir", remote, "rev-parse", ref).stdout.strip()
+                return access and gate(current, expected=expected, branch=actual,
+                                       pr=prs) == "continue"
+
+            if not ready():
+                return "review"
+            path.write_text("Run `just validate`.\n")
+            writes.append("edit")
+            if extra:
+                (path.parent / "unexpected").touch()
+            if not ready():
+                return "review"
+            git("-C", "worker", "add", "README.md")
+            status = git("-C", "worker", "status", "--porcelain").stdout
+            if status != "A  README.md\n" or not checks:
+                return "review"
+            git("-C", "worker", "diff", "--cached", "--check", base)
+            tree = git("-C", "worker", "write-tree").stdout.strip()
+            if not ready():
+                return "review"
+            oid = commit("Document validation", empty=False)
+            writes.append("commit")
+            git("-C", "worker", "merge-base", "--is-ancestor", winner, oid)
+            if git("-C", "worker", "rev-parse", "HEAD^{tree}").stdout.strip() != tree:
+                return "review"
+            if not ready():
+                return "review"
+            git("-C", "worker", "push", "--force-with-lease=" + ref + ":" + expected,
+                remote, oid + ":" + ref)
+            writes.append("push")
+            expected = oid
+            if not ready():
+                return "review"
+            prs.append(("main", "agent/issue-42", oid, "Related issue #42"))
+            writes.append("PR")
+            return "published"
+
+        assert publish(current=(42, 1234, 8, 9)) == "review"
+        assert publish(access=False) == "review"
+        assert writes == ["claim"] and not path.exists()
+        if scenario != "success":
+            assert publish(checks=scenario != "failed checks",
+                           extra=scenario == "extra file") == "review"
+            assert writes == ["claim", "edit"] and not prs
+            return
+        assert publish() == "published"
+        published = git("--git-dir", remote, "rev-parse", ref).stdout.strip()
+        assert published != winner
+        assert start(approved) == "report"
+        assert prs == [("main", "agent/issue-42", published, "Related issue #42")]
+        assert writes == ["claim", "edit", "commit", "push", "PR"]
+
 
 if __name__ == "__main__":
-    examples()
-    print("Offline claim examples passed")
+    if not __debug__:
+        raise SystemExit("Run without Python optimization")
+    for scenario in ("failed checks", "extra file", "success"):
+        examples(scenario)
+    print("Offline claim and worker examples passed")

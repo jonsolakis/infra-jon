@@ -3,7 +3,8 @@
 - [x] Agree on [issue approval](#issue-approval), including actor and revision checks.
 - [x] Design and locally test [claim and duplicate checks](#manual-claim)
   for the Phase 2 worker. Live claim and replay remain unverified.
-- [ ] Implement the approved scope, run checks and open a linked PR.
+- [x] Design and test the [manual worker](#manual-worker) offline after a winning claim.
+- [ ] In a separately authorized live trial, implement the approved scope, run checks and open a linked PR.
   Report ambiguous scope or missing permissions for human review.
 
 ## Issue approval
@@ -96,6 +97,38 @@ Run `python3 docs/software-factory/claim_examples.py` from the repository
 root. The [offline examples](../claim_examples.py) race two pushes to a
 temporary bare repository and test replay. Approval and overlap results
 are synthetic inputs. No GitHub verification or PR creation is exercised.
+
+## Manual worker
+
+Intake stays disabled. For a separately authorized trial, confirm access to
+read the complete history, push the branch and create a PR before claiming.
+Agree on the requested outcome, allowed files and acceptance checks. Report
+ambiguity, missing permissions or work outside repository limits and stop
+before claiming. The [manual claim](#manual-claim) checks continue before
+every write. On any stop, preserve work and report the last verified tip,
+failed check and any existing PR to the owner. Never retry publication.
+
+1. Start at the winning claim. Make only the agreed edit. Inspect the full
+   diff from verified main, including staged changes and untracked files.
+   Stage explicit paths and reject unexpected changes even in allowed files.
+2. Run the agreed checks, `git diff --cached --check` against the base,
+   `just validate` and changed Markdown link checks. Stop on failure,
+   skipped checks or changes to the reviewed tree. Commit only the tested
+   tree and confirm clean status, tree identity and claim ancestry.
+3. Push using the lease above and verify the remote OID. After a fresh
+   approval and overlap review, open one PR from `agent/issue-N` to main
+   with the [template](../../../.github/pull_request_template.md). Use
+   `Related issue #N` with the verified number. Include scope, results,
+   cost, deployment impact (including Flux) and rollback. Read back the
+   link, head OID and base, repeat approval and overlap checks allowing
+   only this PR and report its URL for human review. Never merge.
+
+The same offline command now exercises a README addition after the race,
+a staged diff check, leased push and replay against one in-memory PR.
+Separate temporary repositories cover failed checks and an extra file.
+Synthetic inputs cover edited, unapproved, ambiguous and out-of-scope
+requests and missing access. The example models repository validation
+with a pass/fail input and makes no GitHub calls.
 
 ## Acceptance
 

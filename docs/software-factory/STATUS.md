@@ -1,14 +1,13 @@
 # Software factory handoff
 
 **[Phase 3 · Issue-driven development](phases/03-issue-driven-development.md)
-has a manual claim design. Intake remains disabled.**
+has an offline manual worker example. Intake remains disabled.**
 
-[PR #7](https://github.com/jonsolakis/infra-jon/pull/7) merged at `979b813`
-with validation passing. [Offline examples](claim_examples.py) passed
-for simultaneous claims and replay against local Git. Approval and
-duplicate inputs were synthetic. Live approval, claim and one-PR replay
-remain unverified and require separate authorization.
-
-**Next** — Verify the [claim design](phases/03-issue-driven-development.md#manual-claim)
-merged before designing item 3's scoped change and linked PR step.
+[PR #8](https://github.com/jonsolakis/infra-jon/pull/8) merged at `090a37e`
+with validation passing. [Offline examples](claim_examples.py) passed for
+one synthetic request, a local Git claim and change, one simulated PR,
+replay and stop cases. Live approval, claim and PR replay remain unverified.
 Scheduling, permissions and usage limits remain open.
+
+**Next** — After merge, obtain separate authorization for one supervised
+[acceptance trial](phases/03-issue-driven-development.md#acceptance).
