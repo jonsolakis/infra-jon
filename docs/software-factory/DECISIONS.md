@@ -14,8 +14,13 @@
 - **Reuse validation.** Keep local and CI checks in `just validate` to avoid
   divergent instructions. Add focused tests for each new capability.
 
+## Phase 3
+
+- **Only the owner can approve an issue.** Jon chose [fresh owner labeling](phases/03-issue-driven-development.md#issue-approval)
+  with `agent-ready` to keep authority with one known account and prevent
+  later edits from inheriting approval. This does not enable intake.
+
 ## Still open
 
-Evaluate scheduling and execution options in Phase 2. Choose the trusted
-issue approvers in Phase 3 and the signal sources in Phase 5. Record each
-choice here with its rationale and a link to the relevant review.
+Scheduling, execution permissions, usage limits and Phase 5 signal sources
+remain open.
