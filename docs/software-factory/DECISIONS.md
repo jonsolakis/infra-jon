@@ -24,6 +24,15 @@
   uses create-only Git publication to serialize competing attempts without
   a label race or another service. Stale claims require owner review.
 
+## Phase 4
+
+- **Keep review and repair separate.** Run trusted tools against pinned
+  objects, with owner-supplied evidence and no publication credentials.
+  Restrict repair to a reproducible OpenTofu formatting failure. A durable
+  create-only Git ref in one operator repository spends the issue budget
+  before formatting, even if the process crashes. Never reset it for a
+  new commit or PR. See the [runbook](phases/04-automated-review.md).
+
 ## Still open
 
 Scheduling, execution permissions, usage limits and Phase 5 signal sources

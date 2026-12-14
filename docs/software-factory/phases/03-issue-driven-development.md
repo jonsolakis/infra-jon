@@ -2,9 +2,9 @@
 
 - [x] Agree on [issue approval](#issue-approval), including actor and revision checks.
 - [x] Design and locally test [claim and duplicate checks](#manual-claim)
-  for the Phase 2 worker. Live claim and replay remain unverified.
+  for the Phase 2 worker.
 - [x] Design and test the [manual worker](#manual-worker) offline after a winning claim.
-- [ ] In a separately authorized live trial, implement the approved scope, run checks and open a linked PR.
+- [x] In a separately authorized live trial, implement the approved scope, run checks and open a linked PR.
   Report ambiguous scope or missing permissions for human review.
 
 ## Issue approval
@@ -136,3 +136,9 @@ with a pass/fail input and makes no GitHub calls.
 With an approved test request, demonstrate one issue producing one PR.
 Replay the trigger and verify no duplicate appears. Unapproved, edited
 and out-of-scope requests must stop before writes. Document how to pause intake.
+
+[Issue #10](https://github.com/jonsolakis/infra-jon/issues/10) produced
+[PR #11](https://github.com/jonsolakis/infra-jon/pull/11) after claim
+`aff5e50`. The trial operator confirmed replay found one PR with unchanged
+tip. Issue #10 remains open. PR #11 merged at `0909cea`. Main also contains the partial-work guidance
+in `7e5b41a`. Automatic intake remains disabled.
