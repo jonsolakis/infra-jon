@@ -113,3 +113,45 @@ check-secrets:
 
 # Run the same checks as CI without cluster credentials.
 validate: fmt-check tofu-validate check-secrets gitops-template helm-validate
+
+resources: check-context
+  #!/usr/bin/env bash
+  set -euo pipefail
+  nodes=$(kubectl --context {{quote(context)}} get nodes -o json)
+  claims=$(kubectl --context {{quote(context)}} get pvc -A -o json)
+
+  echo 'Node capacity and allocatable'
+  printf 'NODE\tCPU\tMEMORY\tALLOC_CPU\tALLOC_MEMORY\n'
+  printf '%s\n' "$nodes" | jq -r '.items[] | [.metadata.name, .status.capacity.cpu, .status.capacity.memory, .status.allocatable.cpu, .status.allocatable.memory] | @tsv'
+
+  echo 'Node CPU and memory usage'
+  kubectl --context {{quote(context)}} top nodes || echo 'Warning: node metrics unavailable. Check Metrics API availability and access.' >&2
+  echo 'Pod CPU and memory usage'
+  kubectl --context {{quote(context)}} top pods -A || echo 'Warning: pod metrics unavailable. Check Metrics API availability and access.' >&2
+
+  echo 'Persistent volume claims'
+  printf 'NAMESPACE\tPVC\tCAPACITY\tUSED_BYTES\n'
+  node_names=$(printf '%s\n' "$nodes" | jq -r '.items[].metadata.name')
+  {
+    printf '%s\n' "$claims"
+    for node in $node_names; do
+      if ! kubectl --context {{quote(context)}} get --raw "/api/v1/nodes/$node/proxy/stats/summary" | jq -c '[.pods[]?.volume[]? | select(.pvcRef and (.usedBytes | type == "number")) | {namespace: .pvcRef.namespace, name: .pvcRef.name, used: .usedBytes}]'; then
+        echo "Warning: kubelet volume stats unavailable for $node. PVC usage may be incomplete." >&2
+      fi
+    done
+  } | jq -sr '
+    .[0].items as $claims | (.[1:] | flatten) as $stats |
+    $claims[] | .metadata as $m |
+    [$m.namespace, $m.name, (.status.capacity.storage // "unknown"),
+      ([$stats[] | select(.namespace == $m.namespace and .name == $m.name) | .used] | max // "unknown")] | @tsv'
+
+  echo 'Pending, failed, unready and crash-looping pods'
+  printf 'NAMESPACE\tPOD\tPHASE\tREADY\tREASONS\n'
+  kubectl --context {{quote(context)}} get pods -A -o json | jq -r '
+    .items[] | .status as $s |
+    ([$s.conditions[]? | select(.type == "Ready") | .status][0] // "Unknown") as $ready |
+    ([$s.initContainerStatuses[]?, $s.containerStatuses[]?] | map(.state.waiting.reason // .state.terminated.reason // empty) | unique) as $reasons |
+    select($s.phase == "Pending" or $s.phase == "Failed" or
+      ($s.phase == "Running" and $ready != "True") or ($reasons | index("CrashLoopBackOff"))) |
+    [.metadata.namespace, .metadata.name, $s.phase, $ready,
+      (([$s.reason] + $reasons) | map(select(. != null)) | unique | join(","))] | @tsv'

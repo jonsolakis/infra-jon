@@ -272,3 +272,19 @@ owner can apply `agent-ready` after reviewing the exact issue title and
 body. Any edit to either voids approval. The owner must review the new
 revision and reapply the label. See the
 [issue approval procedure](docs/software-factory/phases/03-issue-driven-development.md#issue-approval).
+
+## Resource report
+
+Run `just resources` for a read-only report of node capacity and allocatable
+resources, node and pod CPU and memory usage, PVC capacity and used bytes,
+and pending, failed, running unready or crash-looping pods across all namespaces.
+
+Requires just, Bash 3.2 or newer, kubectl, jq, the expected active context,
+and permission to list nodes, pods and PVCs. Required read failures stop the
+report.
+
+CPU and memory usage depends on the Metrics API. PVC usage depends on
+accessible kubelet stats summaries and volume driver support. Missing metrics
+or inaccessible summaries produce warnings. Unreported PVC usage appears as
+`unknown`, including for unmounted volumes. When multiple samples exist for
+a claim, the report shows the largest observed byte count.
