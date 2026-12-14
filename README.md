@@ -273,6 +273,29 @@ body. Any edit to either voids approval. The owner must review the new
 revision and reapply the label. See the
 [issue approval procedure](docs/software-factory/phases/03-issue-driven-development.md#issue-approval).
 
+## Cluster health
+
+Run `just health` for a read-only summary of ready nodes out of total nodes
+and the number of pods needing attention across all namespaces. The report
+lists affected nodes by name and pods by namespace and name, with a short
+reason for each.
+
+Requires just, Bash 3.2 or newer, kubectl, jq, and permission to list nodes
+and pods across all namespaces. The active context must match
+`HOBBY_KUBE_CONTEXT` (default `do-tor1-jon-hobby`). The recipe checks the
+context before reading the cluster and passes it explicitly to each read.
+No Metrics API or additional infrastructure is required.
+
+The command exits zero when at least one node exists, every node has a
+`Ready` condition of `True`, and no pods need attention. It reports
+`Degraded` and exits nonzero for an empty node list, missing or non-True
+node readiness, pending or failed pods, running pods without confirmed
+readiness, or crash loops. Each affected pod counts once. Successfully
+completed pods are excluded.
+
+A context mismatch stops the check before cluster reads. Failed reads or
+invalid responses report health as unavailable and exit nonzero.
+
 ## Resource report
 
 Run `just resources` for a read-only report of node capacity and allocatable

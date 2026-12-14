@@ -114,6 +114,53 @@ check-secrets:
 # Run the same checks as CI without cluster credentials.
 validate: fmt-check tofu-validate check-secrets gitops-template helm-validate
 
+# Summarize node and pod health without requiring metrics.
+health: check-context
+  #!/usr/bin/env bash
+  set -euo pipefail
+  expected={{quote(context)}}
+  if ! nodes=$(kubectl --context "$expected" get nodes -o json); then
+    echo 'Health unavailable: failed to read nodes.' >&2
+    exit 1
+  fi
+  if ! pods=$(kubectl --context "$expected" get pods -A -o json); then
+    echo 'Health unavailable: failed to read pods.' >&2
+    exit 1
+  fi
+
+  if ! report=$(printf '%s\n' "$nodes" "$pods" | jq -esr '
+    def ready:
+      [.status.conditions[]? | select(.type == "Ready") | .status][0] // "Missing";
+    if length != 2 or any(.[]; (.items | type) != "array") then
+      error("invalid cluster response")
+    else . end |
+    .[0].items as $nodes |
+    [$nodes[] | select(ready != "True") |
+      "Node \(.metadata.name): Ready=\(ready)"] as $bad_nodes |
+    [.[1].items[] | .status as $s |
+      select($s.phase != "Succeeded") |
+      ([$s.initContainerStatuses[]?, $s.containerStatuses[]?] |
+        any(.state.waiting.reason == "CrashLoopBackOff")) as $crash |
+      (if $crash then "CrashLoopBackOff"
+       elif $s.phase == "Pending" or $s.phase == "Failed" then
+         ([$s.phase, $s.reason] | map(select(. != null)) | unique | join(" "))
+       elif $s.phase == "Running" and ready != "True" then "Running, Ready=\(ready)"
+       else empty end) as $reason |
+      "Pod \(.metadata.namespace)/\(.metadata.name): \($reason)"] as $bad_pods |
+    ($nodes | length) as $total |
+    ($total - ($bad_nodes | length)) as $ready |
+    (if $total > 0 and $ready == $total and ($bad_pods | length) == 0
+     then "Healthy" else "Degraded" end),
+    "Ready nodes: \($ready)/\($total)",
+    "Pods needing attention: \($bad_pods | length)",
+    (if $total == 0 then "No nodes found" else empty end),
+    $bad_nodes[], $bad_pods[]'); then
+    echo 'Health unavailable: could not process cluster data.' >&2
+    exit 1
+  fi
+  printf '%s\n' "$report"
+  [[ "$report" == Healthy$'\n'* ]]
+
 resources: check-context
   #!/usr/bin/env bash
   set -euo pipefail
