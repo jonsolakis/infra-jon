@@ -33,7 +33,13 @@
   before formatting, even if the process crashes. Never reset it for a
   new commit or PR. See the [runbook](phases/04-automated-review.md).
 
+## Phase 5
+
+- **Keep feedback local and supervised.** Store only normalized simulation
+  fields and one current report together so replay and recovery share a
+  checkpoint. A human triages reports separately from work approval.
+
 ## Still open
 
-Scheduling, execution permissions, usage limits and Phase 5 signal sources
-remain open.
+Live sources, persistence, recovery, reporting rate, scheduling, execution
+permissions and usage limits require review.
