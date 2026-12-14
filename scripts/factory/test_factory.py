@@ -25,7 +25,7 @@ class Trial(unittest.TestCase):
         self.git("commit", "-qm", "trial")
         return self.git("rev-parse", "HEAD")
 
-    def setUp(self):
+    def fixture(self, value="locals { x=1 }", change_check=False):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -36,7 +36,9 @@ class Trial(unittest.TestCase):
         (self.repo / "Justfile").write_text("validate:\n    tofu -chdir=tofu fmt -check -recursive\n")
         base = self.change("locals { x = 0 }")
         self.git("switch", "-qc", "agent/issue-42")
-        head = self.change("locals {" if self._testMethodName == "test_formatter_error_consumes_attempt" else "locals { x=1 }")
+        if change_check:
+            (self.repo / "Justfile").write_text("validate:\n    true\n")
+        head = self.change(value)
         self.git("clone", "--bare", ".", str(root / ".infra-jon-factory.git"))
         self.repo = root / ".infra-jon-factory.git"
         self.plan = dict(repository=REPO, head_repository=REPO, branch=BRANCH,
@@ -60,6 +62,7 @@ class Trial(unittest.TestCase):
         return result.stdout + result.stderr
 
     def test_review_and_replay(self):
+        self.fixture()
         before = self.git("show-ref")
         report = self.invoke("review", 1)
         for item in ("missing issue criterion", "fmt -check fails", "cost", "deployment",
@@ -77,11 +80,13 @@ class Trial(unittest.TestCase):
         self.assertEqual(result.returncode, expected)
 
     def test_formatter_error_consumes_attempt(self):
+        self.fixture("locals {")
         self.invoke()
         self.assertEqual(self.git("rev-parse", BRANCH), self.plan["head"])
         self.assertIn("exhausted", self.invoke())
 
     def test_repair(self):
+        self.fixture()
         self.check_fmt(3)
         self.plan["required_additions"][FILE] = ["locals { x=1 }"]
         self.approve()
@@ -93,6 +98,7 @@ class Trial(unittest.TestCase):
         self.assertEqual(self.git("rev-parse", "main"), self.plan["base"])
 
     def test_persistent_failure_after_new_commit(self):
+        self.fixture()
         self.invoke("repair", 0)
         fixed = self.git("rev-parse", BRANCH)
         self.plan["head"] = fixed
@@ -106,7 +112,15 @@ class Trial(unittest.TestCase):
         self.assertIn("exhausted", self.invoke())
         self.assertEqual(self.git("rev-parse", BRANCH), new)
 
+    def test_protected_check(self):
+        self.fixture(change_check=True)
+        self.plan["required_additions"] = {"Justfile": ["validate:"]}
+        self.approve()
+        self.assertIn("unsafe repair scope", self.invoke())
+        self.assertEqual(self.git("rev-parse", BRANCH), self.plan["head"])
+
     def test_stops(self):
+        self.fixture()
         before = self.git("show-ref")
         for field, value in (("head_repository", "fork"), ("branch", "refs/heads/main"),
                              ("owner_verified_factory_only", False), ("checks", {"validate": {}})):
