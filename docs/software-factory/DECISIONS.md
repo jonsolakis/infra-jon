@@ -20,6 +20,10 @@
   with `agent-ready` to keep authority with one known account and prevent
   later edits from inheriting approval. This does not enable intake.
 
+- **Use one work branch per issue.** The [manual claim](phases/03-issue-driven-development.md#manual-claim)
+  uses create-only Git publication to serialize competing attempts without
+  a label race or another service. Stale claims require owner review.
+
 ## Still open
 
 Scheduling, execution permissions, usage limits and Phase 5 signal sources
