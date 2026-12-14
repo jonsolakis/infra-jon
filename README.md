@@ -266,3 +266,9 @@ Describe the problem, outcome, exclusions, cost and acceptance checks. Resolve
 unknown costs and get approval for new compute or spending before work starts.
 Link the issue in the PR and record checks, deployment impact and rollback.
 A human maintainer decides whether to merge.
+
+Automatic intake is disabled. For a supervised run, only the repository
+owner can apply `agent-ready` after reviewing the exact issue title and
+body. Any edit to either voids approval. The owner must review the new
+revision and reapply the label. See the
+[issue approval procedure](docs/software-factory/phases/03-issue-driven-development.md#issue-approval).
