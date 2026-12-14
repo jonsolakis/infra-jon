@@ -1,6 +1,7 @@
 # infra-jon
 
-Infrastructure for a cost-conscious DigitalOcean Kubernetes hobby cluster.
+This repository manages infrastructure, platform services, and application
+deployments for a cost-conscious DigitalOcean Kubernetes hobby cluster.
 
 ## Ownership
 
