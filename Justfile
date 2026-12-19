@@ -3,7 +3,8 @@ set dotenv-load := true
 tofu_dir := "tofu"
 helmfile_dir := "helmfile"
 environment := "hobby"
-context := env("HOBBY_KUBE_CONTEXT", "do-tor1-jon-hobby")
+context := "do-tor1-jon-hobby"
+export KUBECONFIG := env("HOME") + "/.kube/hobby.yaml"
 
 default:
   @just --list
@@ -44,7 +45,7 @@ tofu-apply: tofu-init
   tofu -chdir={{tofu_dir}} apply
 
 kubeconfig:
-  doctl kubernetes cluster kubeconfig save "$(tofu -chdir={{tofu_dir}} output -raw cluster_id)"
+  scripts/hobby-check --refresh
 
 registry-login:
   doctl registries login "$(tofu -chdir={{tofu_dir}} output -raw container_registry_name)"
@@ -54,38 +55,33 @@ registry-integrate:
 
 # Verify the target before running live Helmfile or Flux commands.
 check-context:
-  #!/usr/bin/env bash
-  set -eu
-  expected={{quote(context)}}
-  actual=$(kubectl config current-context)
-  if [[ "$actual" != "$expected" ]]; then
-    echo "Expected $expected, current context is $actual" >&2
-    exit 1
-  fi
+  test {{quote(context)}} = do-tor1-jon-hobby
+  test "$KUBECONFIG" = "$HOME/.kube/hobby.yaml"
+  scripts/hobby-check
 
 helm-diff: check-context
-  cd {{helmfile_dir}} && helmfile --environment {{environment}} --kube-context {{quote(context)}} diff
+  cd {{helmfile_dir}} && helmfile --kubeconfig "$KUBECONFIG" --environment {{environment}} --kube-context {{quote(context)}} diff
 
 helm-apply: check-context
-  cd {{helmfile_dir}} && helmfile --environment {{environment}} --kube-context {{quote(context)}} apply
+  cd {{helmfile_dir}} && helmfile --kubeconfig "$KUBECONFIG" --environment {{environment}} --kube-context {{quote(context)}} apply
 
 helm-template:
   cd {{helmfile_dir}} && helmfile --environment {{environment}} template
 
 flux-check: check-context
-  flux --context {{quote(context)}} check
+  flux --kubeconfig "$KUBECONFIG" --context {{quote(context)}} check
 
 flux-status: check-context
-  flux --context {{quote(context)}} get all --all-namespaces
-  flux --context {{quote(context)}} get images all --all-namespaces
+  flux --kubeconfig "$KUBECONFIG" --context {{quote(context)}} get all --all-namespaces
+  flux --kubeconfig "$KUBECONFIG" --context {{quote(context)}} get images all --all-namespaces
 
 flux-reconcile: check-context
-  flux --context {{quote(context)}} reconcile kustomization fantasy-hockey-database --with-source
-  flux --context {{quote(context)}} reconcile kustomization fantasy-hockey --with-source
+  flux --kubeconfig "$KUBECONFIG" --context {{quote(context)}} reconcile kustomization fantasy-hockey-database --with-source
+  flux --kubeconfig "$KUBECONFIG" --context {{quote(context)}} reconcile kustomization fantasy-hockey --with-source
 
 flux-reconcile-images: check-context
-  flux --context {{quote(context)}} reconcile image repository fantasy-hockey-stats
-  flux --context {{quote(context)}} reconcile image update hobby-apps
+  flux --kubeconfig "$KUBECONFIG" --context {{quote(context)}} reconcile image repository fantasy-hockey-stats
+  flux --kubeconfig "$KUBECONFIG" --context {{quote(context)}} reconcile image update hobby-apps
 
 # Render every application and cluster Kustomization.
 gitops-template:
@@ -119,11 +115,11 @@ health: check-context
   #!/usr/bin/env bash
   set -euo pipefail
   expected={{quote(context)}}
-  if ! nodes=$(kubectl --context "$expected" get nodes -o json); then
+  if ! nodes=$(kubectl --kubeconfig "$KUBECONFIG" --context "$expected" get nodes -o json); then
     echo 'Health unavailable: failed to read nodes.' >&2
     exit 1
   fi
-  if ! pods=$(kubectl --context "$expected" get pods -A -o json); then
+  if ! pods=$(kubectl --kubeconfig "$KUBECONFIG" --context "$expected" get pods -A -o json); then
     echo 'Health unavailable: failed to read pods.' >&2
     exit 1
   fi
@@ -164,17 +160,17 @@ health: check-context
 resources: check-context
   #!/usr/bin/env bash
   set -euo pipefail
-  nodes=$(kubectl --context {{quote(context)}} get nodes -o json)
-  claims=$(kubectl --context {{quote(context)}} get pvc -A -o json)
+  nodes=$(kubectl --kubeconfig "$KUBECONFIG" --context {{quote(context)}} get nodes -o json)
+  claims=$(kubectl --kubeconfig "$KUBECONFIG" --context {{quote(context)}} get pvc -A -o json)
 
   echo 'Node capacity and allocatable'
   printf 'NODE\tCPU\tMEMORY\tALLOC_CPU\tALLOC_MEMORY\n'
   printf '%s\n' "$nodes" | jq -r '.items[] | [.metadata.name, .status.capacity.cpu, .status.capacity.memory, .status.allocatable.cpu, .status.allocatable.memory] | @tsv'
 
   echo 'Node CPU and memory usage'
-  kubectl --context {{quote(context)}} top nodes || echo 'Warning: node metrics unavailable. Check Metrics API availability and access.' >&2
+  kubectl --kubeconfig "$KUBECONFIG" --context {{quote(context)}} top nodes || echo 'Warning: node metrics unavailable. Check Metrics API availability and access.' >&2
   echo 'Pod CPU and memory usage'
-  kubectl --context {{quote(context)}} top pods -A || echo 'Warning: pod metrics unavailable. Check Metrics API availability and access.' >&2
+  kubectl --kubeconfig "$KUBECONFIG" --context {{quote(context)}} top pods -A || echo 'Warning: pod metrics unavailable. Check Metrics API availability and access.' >&2
 
   echo 'Persistent volume claims'
   printf 'NAMESPACE\tPVC\tCAPACITY\tUSED_BYTES\n'
@@ -182,7 +178,7 @@ resources: check-context
   {
     printf '%s\n' "$claims"
     for node in $node_names; do
-      if ! kubectl --context {{quote(context)}} get --raw "/api/v1/nodes/$node/proxy/stats/summary" | jq -c '[.pods[]?.volume[]? | select(.pvcRef and (.usedBytes | type == "number")) | {namespace: .pvcRef.namespace, name: .pvcRef.name, used: .usedBytes}]'; then
+      if ! kubectl --kubeconfig "$KUBECONFIG" --context {{quote(context)}} get --raw "/api/v1/nodes/$node/proxy/stats/summary" | jq -c '[.pods[]?.volume[]? | select(.pvcRef and (.usedBytes | type == "number")) | {namespace: .pvcRef.namespace, name: .pvcRef.name, used: .usedBytes}]'; then
         echo "Warning: kubelet volume stats unavailable for $node. PVC usage may be incomplete." >&2
       fi
     done
@@ -194,7 +190,7 @@ resources: check-context
 
   echo 'Pending, failed, unready and crash-looping pods'
   printf 'NAMESPACE\tPOD\tPHASE\tREADY\tREASONS\n'
-  kubectl --context {{quote(context)}} get pods -A -o json | jq -r '
+  kubectl --kubeconfig "$KUBECONFIG" --context {{quote(context)}} get pods -A -o json | jq -r '
     .items[] | .status as $s |
     ([$s.conditions[]? | select(.type == "Ready") | .status][0] // "Unknown") as $ready |
     ([$s.initContainerStatuses[]?, $s.containerStatuses[]?] | map(.state.waiting.reason // .state.terminated.reason // empty) | unique) as $reasons |

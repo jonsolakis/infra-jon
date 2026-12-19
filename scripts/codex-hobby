@@ -1,0 +1,14 @@
+#!/bin/bash
+# macOS only. Run from the trusted repository root.
+set -euo pipefail
+[[ -x /usr/bin/sandbox-exec && $HOME == /Users/* ]] || exit 1
+exec /usr/bin/env -i HOME="$HOME" USER="$(id -un)" TERM="${TERM:-xterm}" \
+  PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+  KUBECONFIG=/dev/null AWS_EC2_METADATA_DISABLED=true \
+  /usr/bin/sandbox-exec -D "HOME=$HOME" -p '
+  (version 1)
+  (allow default)
+  (deny file-read* file-write*
+    (subpath (string-append (param "HOME") "/.aws"))
+    (subpath (string-append (param "HOME") "/.kube")))
+  ' codex --sandbox workspace-write "$@"

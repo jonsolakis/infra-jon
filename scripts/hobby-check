@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+set +x
+file="$HOME/.kube/hobby.yaml"
+if [[ $# == 1 && $1 == --refresh ]]; then
+  umask 077
+  mkdir -p "$HOME/.kube"
+  tmp=$(mktemp "$HOME/.kube/.hobby.XXXXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  doctl kubernetes cluster kubeconfig show jon-hobby --expiry-seconds 604800 > "$tmp"
+  file=$tmp
+elif [[ $# != 0 ]]; then
+  exit 2
+fi
+[[ -f $file && ! -L $file ]] || { echo 'Missing dedicated hobby config. Run just kubeconfig from infra-jon.' >&2; exit 1; }
+# Local parsing only. Never merge a context list or display credentials.
+KUBECONFIG="$file" kubectl --kubeconfig "$file" --context do-tor1-jon-hobby config view -o json |
+  jq -e '
+    .["current-context"] == "do-tor1-jon-hobby" and
+    (.contexts | length) == 1 and (.clusters | length) == 1 and (.users | length) == 1 and
+    .contexts[0].name == "do-tor1-jon-hobby" and
+    .contexts[0].context.cluster == .clusters[0].name and
+    .contexts[0].context.user == .users[0].name and
+    (.users[0].user | keys) == ["token"] and
+    (.clusters[0].cluster | keys) == ["certificate-authority-data","server"] and
+    (.clusters[0].cluster.server | test("^https://[a-f0-9-]+[.]k8s[.]ondigitalocean[.]com$"))
+  ' >/dev/null || { echo 'Unsafe or invalid hobby config' >&2; exit 1; }
+if [[ $# == 1 ]]; then
+  [[ ! -L "$HOME/.kube/hobby.yaml" && ! -d "$HOME/.kube/hobby.yaml" ]]
+  mv "$tmp" "$HOME/.kube/hobby.yaml"
+fi

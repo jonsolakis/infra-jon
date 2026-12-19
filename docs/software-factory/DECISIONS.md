@@ -43,3 +43,8 @@
 
 Live sources, persistence, recovery, reporting rate, scheduling, execution
 permissions and usage limits require review.
+
+## Dedicated hobby access
+
+Keep personal Kubernetes access separate from global configuration. Live
+commands require a single hobby context. Factory workers need no API roles.

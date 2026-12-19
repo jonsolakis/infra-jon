@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export HOME="$tmp"
+mkdir "$tmp/.kube"
+file="$tmp/.kube/hobby.yaml"
+reject() { if scripts/hobby-check 2>/dev/null; then echo "unsafe config accepted" >&2; exit 1; fi; }
+reject
+cat > "$tmp/good" <<'YAML'
+apiVersion: v1
+kind: Config
+clusters:
+- name: sample
+  cluster:
+    certificate-authority-data: dGVzdA==
+    server: https://abcd.k8s.ondigitalocean.com
+contexts:
+- name: do-tor1-jon-hobby
+  context: {cluster: sample, user: example}
+current-context: do-tor1-jon-hobby
+users:
+- name: example
+  user: {token: fixture}
+YAML
+cp "$tmp/good" "$file"
+scripts/hobby-check
+sed 's/ondigitalocean.com/invalid.example/' "$tmp/good" > "$file"
+reject
+sed 's/do-tor1-jon-hobby/other/g' "$tmp/good" > "$file"
+reject
+sed '/^contexts:/a\
+- name: extra\
+  context: {cluster: sample, user: example}
+' "$tmp/good" > "$file"
+reject
+echo 'Dedicated file, missing file, foreign server, wrong and extra contexts passed'
