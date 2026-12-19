@@ -11,3 +11,10 @@ Live access, thresholds, rate, permissions, scheduling and costs are unapproved.
 
 **Next** — Review the proposed replay thresholds against the workload's
 retry interval before considering any live integration.
+
+## Personal cluster isolation
+
+The dedicated configuration guard passed synthetic missing, wrong, extra
+context and foreign server checks. No live deployment was performed.
+Next, verify the dedicated file from the personal DigitalOcean account
+before authorizing any factory identity rollout.

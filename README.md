@@ -49,9 +49,10 @@ just tofu-apply
 just kubeconfig
 ```
 
-Live Helmfile and Flux recipes check that the active context is
-`do-tor1-jon-hobby` and pass that context explicitly. If you renamed the hobby
-context, set `HOBBY_KUBE_CONTEXT` in your local `.env` to the new name.
+The kubeconfig recipe fetches a dedicated seven-day token for jon-hobby
+into `~/.kube/hobby.yaml`. Repeat it to refresh. Global settings stay unchanged.
+Review `.envrc` before enabling it with `direnv allow`. Live recipes require
+the dedicated file even without direnv. See [local isolation](HOBBY.md).
 
 After the registry has been created, enable DigitalOcean's managed image-pull
 integration for the cluster once:
@@ -121,7 +122,7 @@ idempotent and can be rerun to repair or upgrade Flux:
 
 ```sh
 export GITHUB_TOKEN='...'
-flux bootstrap github \
+flux bootstrap github --kubeconfig "$HOME/.kube/hobby.yaml" --context do-tor1-jon-hobby \
   --owner=jonsolakis \
   --repository=infra-jon \
   --branch=main \
@@ -142,7 +143,7 @@ SOPS-encrypted Secret. The age private key is stored in the flux-system
 namespace as the sops-age Secret:
 
 ```sh
-kubectl -n flux-system create secret generic sops-age \
+kubectl --kubeconfig "$HOME/.kube/hobby.yaml" --context do-tor1-jon-hobby -n flux-system create secret generic sops-age \
   --from-file=age.agekey=.sops-age-key.txt
 ```
 
@@ -283,7 +284,7 @@ reason for each.
 
 Requires just, Bash 3.2 or newer, kubectl, jq, and permission to list nodes
 and pods across all namespaces. The active context must match
-`HOBBY_KUBE_CONTEXT` (default `do-tor1-jon-hobby`). The recipe checks the
+`do-tor1-jon-hobby` in the dedicated file. The recipe checks the
 context before reading the cluster and passes it explicitly to each read.
 No Metrics API or additional infrastructure is required.
 
