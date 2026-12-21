@@ -255,8 +255,9 @@ Validation downloads providers and charts. The default configuration needs
 no cloud credentials, cluster access, or SOPS private key. Run `just check-tools`
 separately to check the full deployment toolchain.
 
-OpenTofu and platform changes remain explicit local operations. Application
-changes deploy through Flux after a push to `main`.
+OpenTofu and platform changes still require manual local operations. Before
+merging to `main`, reviewers should check the application diff and rollback
+plan because Flux can automatically deploy the merged changes to the cluster.
 
 ## Software factory
 
